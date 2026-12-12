@@ -1,0 +1,53 @@
+# SecureFlow CI/CD on Google Cloud Build.
+#
+#   1. Unit tests (offline pipeline test: retry loop, validator gates, PR bundle)
+#   2. Security gate: Bandit scans SecureFlow's own code; any High severity, High confidence issue fails the build
+#   3. Build the container image
+#   4. Push it to Artifact Registry
+#   5. Deploy the image to Cloud Run (keeps the service's existing settings and secrets)
+#
+# First deploy: run scripts/deploy_cloud_run.sh once (it enables APIs, IAM, Firestore and env vars).
+# Every update after that:
+#   gcloud builds submit --config cloudbuild.yaml --substitutions=_REGION=us-central1
+substitutions:
+  _REGION: us-central1
+  _SERVICE: secureflow
+  _REPO: secureflow
+
+steps:
+  - id: unit-tests
+    name: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    entrypoint: bash
+    args: ["-c", "uv sync --frozen && PYTHONPATH=. uv run pytest tests/unit -q"]
+
+  - id: security-self-scan
+    name: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    entrypoint: bash
+    args: ["-c", "uv sync --frozen && uv run bandit -r app -lll -iii"]
+
+  - id: ensure-artifact-registry
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args: ["-c", "gcloud artifacts repositories describe ${_REPO} --location=${_REGION} >/dev/null 2>&1 || gcloud artifacts repositories create ${_REPO} --repository-format=docker --location=${_REGION}"]
+
+  - id: build-image
+    name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID", "."]
+
+  - id: push-image
+    name: gcr.io/cloud-builders/docker
+    args: ["push", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID"]
+
+  - id: deploy-cloud-run
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args: ["run", "deploy", "${_SERVICE}", "--image", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID",
+           "--region", "${_REGION}", "--quiet"]
+
+images:
+  - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 1800s
