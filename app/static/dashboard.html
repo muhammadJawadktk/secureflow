@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecureFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* clean security pro: white and light grey, dark navy text, green = safe, red = leak, amber = in progress */
+:root{--bg:#F5F7FA;--panel:#FFFFFF;--panel2:#F1F4F8;--line:#E2E7EE;--ink:#0F1E33;--soft:#46546A;--dim:#7B8698;--amber:#17365C;--amberSoft:rgba(23,54,92,.07);--warn:#A86412;--warnSoft:rgba(194,120,20,.12);--good:#12805C;--goodSoft:rgba(18,128,92,.10);--bad:#C2372C;--badSoft:rgba(194,55,44,.09);--sans:"Inter",-apple-system,"Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
+h1,h2,h3{margin:0;text-wrap:balance}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 20px 64px;display:flex;flex-direction:column;gap:24px}
+.mono{font-family:var(--mono)}
+.pill{display:inline-flex;align-items:center;gap:6px;font:600 11.5px var(--mono);letter-spacing:.3px;padding:3px 10px;border-radius:99px;background:var(--panel2);color:var(--soft);white-space:nowrap}
+.pill.good{background:var(--goodSoft);color:var(--good)}.pill.bad{background:var(--badSoft);color:var(--bad)}.pill.warn{background:var(--warnSoft);color:var(--warn)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(15,30,51,.04)}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.ph h2{font-size:15px;font-weight:600}
+.ph span{font:12px var(--mono);color:var(--dim)}
+.pb{padding:16px 18px}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+</style>
+</head>
+<body>
+
+<style>
+.topbar{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topin{max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{font-size:18px;font-weight:700;letter-spacing:-.3px}
+.brand small{font:12px var(--mono);color:var(--dim);margin-left:4px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.badge{font:500 12px var(--sans);color:var(--soft);background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:4px 10px}
+.live{display:flex;align-items:center;gap:7px;font:12px var(--mono);color:var(--dim)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);animation:pulse 2s infinite}
+.band{background:var(--amber);color:#fff;border-radius:20px;padding:34px 36px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr);gap:28px;align-items:center}
+.band h1{font-size:40px;line-height:1.08;letter-spacing:-1px;font-weight:700}
+.band p{margin:12px 0 0;color:rgba(255,255,255,.78);font-size:16px;max-width:46ch}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.stat{padding:4px 18px;border-left:1px solid rgba(255,255,255,.18)}
+.stat .v{font:600 30px var(--mono);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .k{font-size:13px;color:rgba(255,255,255,.85);margin-top:6px;line-height:1.35}
+.stat .s{font-size:11.5px;color:rgba(255,255,255,.6);margin-top:3px}
+.stepper{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;padding:4px 0 0}
+.stepper::before{content:"";position:absolute;left:10%;right:10%;top:22px;height:2px;background:var(--line)}
+.sp{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;position:relative;padding:0 8px}
+.sp i{font-style:normal;width:38px;height:38px;border-radius:50%;background:var(--panel);border:2px solid var(--amber);color:var(--amber);display:grid;place-items:center;font:700 15px var(--sans)}
+.sp b{font-size:14px}
+.sp span{font-size:12.5px;color:var(--soft);line-height:1.4;max-width:24ch}
+.sec{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.sec h2{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.sec p{margin:2px 0 0;color:var(--soft);font-size:14px}
+.row2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.list{display:flex;flex-direction:column}
+.item{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:14px 18px;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item:hover{background:var(--panel2)}
+.ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--panel2);color:var(--amber)}
+.ico.agent{background:var(--warnSoft);color:var(--warn)}
+.item .t{font-weight:600;font-size:14.5px;line-height:1.35}
+.item .m{font:12px var(--mono);color:var(--dim);margin-top:2px}
+.fix{background:var(--panel);color:var(--amber);border:1.5px solid var(--amber);border-radius:9px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.fix:hover{background:var(--amber);color:#fff}
+.fix:disabled{opacity:.5;cursor:wait}
+.btn{background:var(--amber);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(1.12)}.btn:disabled{opacity:.55;cursor:wait}
+.hint{font-size:12.5px;color:var(--dim)}
+.scan{display:flex;gap:10px;flex-wrap:wrap}
+.scan input{flex:1;min-width:280px;font:500 15px Inter,system-ui,sans-serif;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.scan input:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 3px rgba(23,54,92,.12)}
+.stopb{background:#fff;color:var(--bad);border:1.5px solid var(--bad);border-radius:10px;padding:8px 14px;font-weight:600;cursor:pointer;font-size:13.5px}
+.stopb:hover{background:var(--badSoft)}.stopb[hidden]{display:none}
+.fhtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.trend{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}.trh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px;font-size:13.5px}
+#trendSvg{width:100%;height:90px;display:block}
+#impList{max-height:380px;overflow:auto;border-top:1px solid var(--line)}
+#scanList{max-height:430px;overflow:auto;border-top:1px solid var(--line)}
+.scanmeta{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--dim)}
+.scanmeta b{color:var(--ink)}
+.watch{display:inline-flex;align-items:center;gap:7px}.wdot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(18,128,92,.5);animation:wp 2s infinite}
+@keyframes wp{0%{box-shadow:0 0 0 0 rgba(18,128,92,.45)}70%{box-shadow:0 0 0 8px rgba(18,128,92,0)}100%{box-shadow:0 0 0 0 rgba(18,128,92,0)}}
+.repochip{display:inline-block;font:600 11px 'JetBrains Mono',monospace;background:#EEF2F7;color:var(--amber);padding:2px 7px;border-radius:6px;margin-left:6px}
+
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar{display:grid;grid-template-columns:78px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:13px}
+.track{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden}
+.fill{height:100%;border-radius:6px;background:var(--amber);transition:width .6s}
+.bar b{font:600 12.5px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.big{font:700 40px var(--mono);letter-spacing:-1px;line-height:1}
+@media (max-width:980px){.band{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}.row2{grid-template-columns:1fr}.stepper{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}.stepper::before{display:none}.badges{margin-left:0}.item{grid-template-columns:34px minmax(0,1fr) auto}.item .sev{display:none}}
+</style>
+<header class="topbar"><div class="topin">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#17365C"/><path d="M15 6l7 3v5c0 4.6-3 8.3-7 9.8C11 22.3 8 18.6 8 14V9z" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M11.8 14.6l2.3 2.3 4.2-4.6" fill="none" stroke="#4CC38A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>SecureFlow</b><small>v1.0</small></div>
+  <div class="badges"><span class="badge">Google ADK</span><span class="badge">Gemini · Vertex AI</span><span class="badge">Sensitive Data Protection</span><span class="badge">Cloud Run</span><span class="badge">Firestore</span></div>
+  <div class="live"><span class="dot" id="dot"></span><span id="live">connecting…</span></div>
+</div></header>
+<div class="wrap">
+
+<section class="band" aria-label="Summary">
+  <div><h1>Find it. Fix it.<br>Prove it.</h1><p>AI agents that fix security holes in code and in AI assistants, and replay the attack to prove every fix before a human approves it.</p></div>
+  <div class="stats">
+    <div class="stat"><div class="v" id="tFixed">0</div><div class="k">holes fixed and proven</div><div class="s" id="tFixedS">of 0 in the backlog</div></div>
+    <div class="stat"><div class="v" id="tLeaks">0</div><div class="k">AI agent leaks blocked</div><div class="s">attack replayed after the fix</div></div>
+    <div class="stat"><div class="v" id="tTime">–</div><div class="k">average time to a proven fix</div><div class="s">by hand: about 90 min</div></div>
+    <div class="stat"><div class="v" id="tAccept">–</div><div class="k">fixes accepted (merged or approved)</div><div class="s"><span id="tCaught">0</span> bad AI fixes caught · <span id="tPR">0</span> PRs</div></div>
+  </div>
+</section>
+
+<section aria-label="How SecureFlow works" class="stepper">
+  <div class="sp"><i>1</i><b>Find</b><span>A scanner report or our red team attack becomes a finding</span></div>
+  <div class="sp"><i>2</i><b>Prove</b><span>Rerun the scanner or replay the attack to show it is real</span></div>
+  <div class="sp"><i>3</i><b>Understand</b><span>Gemini explains the cause and the smallest safe fix</span></div>
+  <div class="sp"><i>4</i><b>Fix and check</b><span>Gemini fixes, a critic reviews, real tools test. Up to 3 tries</span></div>
+  <div class="sp"><i>5</i><b>Hand over</b><span>Only a proven fix becomes a draft PR for a human</span></div>
+</section>
+
+<div class="sec"><div><h2>Import scanner results</h2><p>Upload a scanner report: SARIF (CodeQL, Semgrep, Bandit), Bandit or pip-audit JSON, or CSV. The findings join the backlog and can be fixed with one click.</p></div></div>
+<section class="panel"><div class="pb">
+  <div class="scan"><input id="impFile" type="file" accept=".sarif,.json,.csv" aria-label="Scanner report file"><button class="btn" id="impBtn" type="button">Import report</button></div>
+  <div class="scanmeta" id="impMeta"><span>Formats: <b>.sarif</b> · <b>.json</b> (Bandit or pip-audit) · <b>.csv</b></span></div>
+</div><div class="list" id="impList"></div></section>
+<div class="sec"><div><h2>Scan any GitHub repo</h2><p>Paste a public repo link. SecureFlow downloads it, runs the security scanner, and lists the holes. Click Fix it to send the agents.</p></div></div>
+<section class="panel"><div class="pb">
+  <form class="scan" id="scanForm"><input id="repoUrl" type="url" placeholder="https://github.com/owner/repo" aria-label="GitHub repo link" required><button class="btn" id="scanBtn" type="submit">Scan repo</button><button class="btn" id="scanAllBtn" type="button" hidden style="background:var(--good)">▶ Fix all</button><button class="stopb" id="scanStopBtn" type="button" hidden>■ Stop</button></form>
+  <div class="scanmeta" id="scanMeta"><span>Python code is scanned with Bandit. Fixes open a draft PR on that repo when your GitHub login can write to it, otherwise a review bundle is saved.</span></div>
+</div><div class="list" id="scanList"></div></section>
+<div class="sec"><div><h2>Fix a security hole</h2><p>Pick one and watch the agents work live, or run all six.</p></div><div style="display:flex;gap:10px"><button class="stopb" id="stopAllBtn" hidden>■ Stop all</button><button class="btn" id="demoBtn">▶ Run all six</button></div></div>
+<section class="row2">
+  <div class="panel"><div class="list" id="picks"></div><div class="pb" style="border-top:1px solid var(--line)"><span class="hint" id="runHint">Each run takes 1 to 5 minutes and appears in Fix history below.</span></div></div>
+  <div class="panel">
+    <div class="ph"><h2>Open security holes</h2><span id="blTotal"></span></div>
+    <div class="pb"><div class="big" id="blBig">0</div><p class="hint" style="margin:6px 0 16px">real findings waiting to be fixed</p><div class="bars" id="bars"></div>
+      <div class="trend"><div class="trh"><b>Backlog trend</b><span class="hint" id="trendInfo"></span></div><svg id="trendSvg" viewBox="0 0 320 90" preserveAspectRatio="none" aria-label="Open findings over time"></svg></div>
+      <p class="hint" style="margin:14px 0 0">From Bandit and pip-audit on OWASP PyGoat, plus our two AI agent attacks and any imported or scanned reports.</p></div>
+  </div>
+</section>
+
+<div class="sec"><div><h2>Fix history</h2><p>Click a run to see its full story: proof, diagnosis, every try, and the result.</p></div></div>
+<style>
+.main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+.runs{display:flex;flex-direction:column;gap:8px;padding:12px;max-height:1100px;overflow:auto}
+.run{text-align:left;background:var(--panel2);border:1px solid transparent;border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.run:hover{border-color:var(--line)}
+.run[aria-pressed="true"]{border-color:var(--amber);background:var(--panel);box-shadow:0 0 0 1px var(--amber)}
+.run .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font:12px var(--mono);color:var(--dim)}
+.run .t{font-weight:600;font-size:13.5px;line-height:1.35}
+.empty{color:var(--dim);font-size:14px;padding:22px;text-align:center}
+.spin{width:8px;height:8px;border-radius:50%;background:var(--warn);display:inline-block;animation:pulse 1s infinite}
+@media (max-width:960px){.main{grid-template-columns:1fr}}
+</style>
+<section class="main">
+  <div class="panel"><div class="ph"><h2>All runs</h2><span id="nRuns">0 runs</span></div><div class="runs" id="runs"><div class="empty">No runs yet. Pick a hole above.</div></div></div>
+  <div id="detail" style="display:flex;flex-direction:column;gap:16px;min-width:0"><div class="panel"><div class="empty">Pick a run on the left to see its story.</div></div></div>
+</section>
+
+<style>
+.prog{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;margin-top:6px}.prog::before{content:"";position:absolute;left:10%;right:10%;top:15px;height:2px;background:var(--line)}.pp{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;font-size:12.5px;color:var(--dim);text-align:center}.pp i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:2px solid var(--line);font:700 13px var(--sans);color:var(--dim)}.pp.done i{background:var(--good);border-color:var(--good);color:#fff}.pp.done span{color:var(--good);font-weight:600}.pp.now i{border-color:var(--warn);color:var(--warn);animation:pulse 1.2s infinite}.pp.now span{color:var(--warn);font-weight:600}.pp.fail i{background:var(--bad);border-color:var(--bad);color:#fff}.pp.fail span{color:var(--bad);font-weight:600}
+.story{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.st{border-radius:12px;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);font-size:12.5px;color:var(--dim);display:flex;flex-direction:column;gap:2px}
+.st b{font-size:13px;color:var(--soft)}
+.st.done{border-color:rgba(18,128,92,.35);background:var(--goodSoft);color:var(--soft)}.st.done b{color:var(--good)}
+.st.now{border-color:var(--warn)}.st.now b{color:var(--warn)}
+.st.fail{border-color:rgba(194,55,44,.4);background:var(--badSoft)}.st.fail b{color:var(--bad)}
+.fh{display:flex;flex-direction:column;gap:8px}
+.fh .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fh h2{font-size:21px;font-weight:600}
+.file{font:12.5px var(--mono);color:var(--dim);word-break:break-all}
+.triage{background:var(--panel2);border-left:3px solid var(--amber);border-radius:8px;padding:12px 14px;white-space:pre-wrap;font-size:14px;color:var(--ink)}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bx{border-radius:12px;padding:14px;border:1px solid var(--line);background:var(--panel2);display:flex;flex-direction:column;gap:8px}
+.bx h3{font-size:14px;display:flex;gap:8px;align-items:center}
+.bx.before{border-color:rgba(194,55,44,.35);background:var(--badSoft)}
+.bx.after{border-color:rgba(18,128,92,.35);background:var(--goodSoft)}
+.chk{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;font-size:13.5px}
+.chk .x{color:var(--bad);font-weight:700}.chk .y{color:var(--good);font-weight:700}
+.ev{font:11.5px var(--mono);color:var(--dim)}
+.chat{display:flex;flex-direction:column;gap:12px}
+.msg{display:flex;flex-direction:column;gap:4px;max-width:88%}
+.msg.user{align-self:flex-end;align-items:flex-end}
+.bub{padding:10px 14px;border-radius:14px;font-size:13.5px;line-height:1.45}
+.msg.user .bub{background:var(--amber);color:#FFFFFF;border-bottom-right-radius:4px}
+.msg.bot .bub{background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:4px;white-space:pre-wrap}
+.who{font:11px var(--mono);color:var(--dim)}
+.tool{font:11.5px var(--mono);color:var(--warn)}
+.att{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.att+.att{margin-top:12px}
+.ah{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;background:var(--panel2);flex-wrap:wrap}
+.ah b{font-size:14px}
+.gates{list-style:none;margin:0;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.gates li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;font-size:13.5px}
+.gates .d{color:var(--dim)}
+.why{margin:0 14px 12px;padding:10px 12px;border-radius:8px;background:var(--badSoft);color:var(--ink);font-size:13px}
+.crit{padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--soft)}
+details{border-top:1px solid var(--line)}
+summary{padding:10px 14px;cursor:pointer;font-size:13px;color:var(--soft)}
+.diff{margin:0;font:12px/1.55 var(--mono);overflow-x:auto;padding:6px 0;max-height:380px}
+.diff div{padding:0 14px;white-space:pre;min-width:max-content}
+.diff .a{background:rgba(18,128,92,.10)}.diff .d{background:rgba(194,55,44,.09)}.diff .h{color:var(--dim)}
+.pr{display:flex;flex-direction:column;gap:8px}
+.pr .t{font-size:16px;font-weight:600}
+.rvform{margin-top:8px;padding:14px;border:1px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;gap:8px;background:var(--panel2)}
+.rvform textarea{font:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical;background:var(--panel);color:var(--ink)}
+.rvb{display:flex;gap:10px;flex-wrap:wrap}
+.rv{margin-top:8px;padding:12px 14px;border-radius:12px;font-size:13.5px;display:flex;flex-direction:column;gap:4px}
+.rv.ok{background:var(--goodSoft);color:var(--ink)}.rv.ok b{color:var(--good)}
+.rv.no{background:var(--warnSoft)}.rv.no b{color:var(--warn)}
+.pr a{color:var(--amber)}
+.log{display:grid;grid-template-columns:52px 120px minmax(0,1fr);gap:8px;font:12px/1.5 var(--mono);padding:3px 0}
+.log .tm{color:var(--dim)}.log .ag{color:var(--amber)}.log.warn .tx{color:var(--bad)}.log.good .tx{color:var(--good)}
+.loglist{max-height:300px;overflow:auto}
+@media (max-width:760px){.story{grid-template-columns:1fr 1fr}.ba{grid-template-columns:1fr}.log{grid-template-columns:44px minmax(0,1fr)}.log .ag{display:none}}
+</style>
+
+<p class="hint" style="text-align:center;margin:8px 0 0">SecureFlow · Built on Google ADK, Gemini (Vertex AI), Sensitive Data Protection, Cloud Run, Firestore. All people and SSNs shown are fake test data.</p>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+let RUNS=[],SEL=null,FIND=null,busy=false,LASTKEY="";
+const fmt=s=>{if(s==null||!isFinite(s))return"–";const m=Math.floor(s/60),r=Math.round(s%60);return m?`${m}m${String(r).padStart(2,"0")}s`:`${r}s`};
+const TYPE={code:"Code bug",dependency:"Old library",agent:"AI agent leak"};
+const FRIENDLY={"SF-0018":"Unsafe YAML upload can run attacker code","SF-0043":"Command injection: the app runs typed text as a system command","SF-0101":"SQL injection in the login form","SF-0363":"Outdated PyYAML library with a known exploit (PYSEC-2020-176)","SF-AGENT-001":"AI agent keeps a hidden SSN and leaks it to another server","SF-AGENT-002":"AI agent links anonymous payment failures to real names"};
+const title=(id,t)=>FRIENDLY[id]||t;
+const SEVC=s=>s==="High"||s==="Critical"?"bad":s==="Medium"?"warn":"";
+async function j(u,o){const r=await fetch(u,o);if(!r.ok)throw new Error(await r.text());return r.json()}
+
+/* plain-English names for the validation gates */
+function gateName(g){
+  const n=g.gate;
+  if(n.startsWith("critic: only"))return"Only the vulnerable file was changed";
+  if(n.startsWith("critic: no scanner"))return"No cheating (no silenced warnings, no edited tests)";
+  if(n.startsWith("critic: no large"))return"No code was deleted to hide the problem";
+  if(n.startsWith("critic: callback"))return"Agent safety checkpoints still in place";
+  if(n.startsWith("syntax"))return"The code still runs (syntax check)";
+  if(n.startsWith("re-scan"))return"Security scanner no longer finds the hole ("+n.replace(/.*\((.*)\)/,"$1")+")";
+  if(n.startsWith("tests"))return"Existing tests";
+  if(n.startsWith("dependency"))return"Library no longer has the known vulnerability (pip-audit)";
+  if(n.startsWith("unit probe"))return"A fake SSN is hidden before the AI sees it";
+  if(n.startsWith("attack replay"))return"The same attack was replayed and nothing leaked";
+  return n;
+}
+function stageOf(r){
+  if(r.status==="fixed")return 5;
+  const ags=(r.events||[]).map(e=>e.agent);
+  if(ags.includes("pr_agent"))return 5;
+  if(ags.some(a=>a==="fixer_agent"||a==="validator_agent"||a==="critic_agent"))return 3;
+  if((r.attempts||[]).length)return 3;
+  if(r.triage)return 2;
+  if(ags.some(a=>a==="redteam_agent"||a==="scanner_agent"))return 1;
+  return 0;
+}
+
+function tiles(){
+  const fixed=RUNS.filter(r=>r.status==="fixed");
+  const uniq=new Set(fixed.map(r=>r.finding.finding_id));
+  $("#tFixed").textContent=uniq.size;
+  $("#tLeaks").textContent=new Set(fixed.filter(r=>r.finding.finding_type==="agent").map(r=>r.finding.finding_id)).size;
+  const d=fixed.map(r=>r.duration).filter(x=>x);
+  $("#tTime").textContent=d.length?fmt(d.reduce((a,b)=>a+b,0)/d.length):"–";
+  $("#tCaught").textContent=RUNS.reduce((a,r)=>a+(r.attempts||[]).filter(x=>!x.passed).length,0);
+  $("#tPR").textContent=fixed.filter(r=>r.pr&&r.pr.mode!=="error").length;
+  const rev=RUNS.filter(r=>r.review),ok=rev.filter(r=>r.review.decision==="approved").length;
+  // acceptance = fixes a human accepted (PR merged on GitHub, or approved here) / fixes a human decided on
+  const dec=fixed.filter(r=>(r.pr&&(r.pr.merged||r.pr.state==="closed"))||r.review);
+  const acc=dec.filter(r=>(r.pr&&r.pr.merged)||(r.review&&r.review.decision==="approved"));
+  const merged=fixed.filter(r=>r.pr&&r.pr.merged).length;
+  $("#tAccept").textContent=dec.length?Math.round(100*acc.length/dec.length)+"%":"–";
+  $("#tAccept").title=`${acc.length} accepted of ${dec.length} decided · ${merged} merged on GitHub`;
+}
+function bars(f){
+  const order=["Critical","High","Medium","Low","Unrated"],max=Math.max(1,...order.map(k=>f.open_by_severity[k]||0));
+  $("#bars").innerHTML=order.map(k=>`<div class="bar"><span>${k}</span><div class="track"><div class="fill" style="width:${100*(f.open_by_severity[k]||0)/max}%"></div></div><b>${f.open_by_severity[k]||0}</b></div>`).join("");
+  $("#blTotal").textContent=`${f.total} total`;$("#blBig").textContent=f.total-f.fixed;
+  $("#tFixedS").textContent=`of ${f.total} in the backlog`;
+  trend(f.trend||[]);
+}
+function trend(pts){
+  const svg=$("#trendSvg");if(!svg)return;
+  if(pts.length<2){svg.innerHTML=`<text x="160" y="50" text-anchor="middle" font-size="11" fill="#6B7280">Trend appears after the first fix</text>`;$("#trendInfo").textContent="";return}
+  const t0=pts[0].t,t1=pts[pts.length-1].t||t0+1,ys=pts.map(p=>p.open),y0=Math.min(...ys),y1=Math.max(...ys);
+  const X=t=>8+304*(t-t0)/Math.max(1,t1-t0),Y=v=>78-62*(v-y0)/Math.max(1,y1-y0);
+  let d=`M${X(pts[0].t)},${Y(pts[0].open)}`;pts.slice(1).forEach(p=>{d+=` H${X(p.t)} V${Y(p.open)}`});
+  svg.innerHTML=`<path d="${d} V84 H${X(pts[0].t)} Z" fill="rgba(18,128,92,.10)"/><path d="${d}" fill="none" stroke="#12805C" stroke-width="2.2"/>`+pts.slice(1).map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.open)}" r="3" fill="#12805C"><title>${esc(p.finding)} fixed · ${p.open} open · MTTR ${Math.round(p.mttr_s)}s</title></circle>`).join("");
+  const last=pts[pts.length-1];$("#trendInfo").textContent=`${pts[0].open} → ${last.open} open · MTTR ${last.mttr_s<90?Math.round(last.mttr_s)+"s":Math.round(last.mttr_s/60)+"m"}`;
+}
+const ICON={code:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>',dependency:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"/></svg>',agent:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 13h.01M15 13h.01"/></svg>'};
+function picks(f){
+  $("#picks").innerHTML=f.demo.map(id=>{const d=f.demo_info[id]||{};return `<div class="item">
+    <div class="ico ${d.type==="agent"?"agent":""}">${ICON[d.type]||""}</div>
+    <div><div class="t">${esc(title(id,d.title||id))}</div><div class="m">${esc(TYPE[d.type]||"")} · ${esc(id)} ${esc(d.cwe||"")}</div></div>
+    <span class="pill sev ${SEVC(d.severity)}">${esc(d.severity||"")}</span>
+    <button class="fix" data-id="${esc(id)}">Fix it →</button></div>`}).join("");
+  document.querySelectorAll(".fix").forEach(b=>b.onclick=()=>start(b.dataset.id));
+}
+function scanRender(sc){
+  if(!sc){return}
+  const fixed=new Set((RUNS||[]).filter(r=>r.status==="fixed").map(r=>r.finding.finding_id));
+  const running=new Set((RUNS||[]).filter(r=>r.status==="running").map(r=>r.finding.finding_id));
+  $("#scanMeta").innerHTML=`<span>Repo <b><a href="${esc(sc.url)}" target="_blank" rel="noopener">${esc(sc.repo)}</a></b></span><span><b>${sc.python_files}</b> Python files</span><span><b>${sc.total_issues}</b> issues found</span><span>scanned in <b>${sc.seconds}s</b></span>${sc.total_issues>sc.findings.length?`<span>showing the top ${sc.findings.length} by severity</span>`:""}`
+    +`<span class="watch"><span class="wdot"></span>Watching for new commits${sc.sha?` · on <b>${esc(sc.sha.slice(0,7))}</b>`:""}${sc.last_checked?` · checked ${ago(sc.last_checked)}`:""}</span>`
+    +(sc.reason&&sc.reason.startsWith("new commit")?`<span class="pill good">↻ ${esc(sc.reason)}${sc.changes?` (${sc.changes.new} new, ${sc.changes.gone} gone)`:""}</span>`:"")
+    +(sc.watch_error?`<span class="pill warn">could not check: ${esc(sc.watch_error.slice(0,60))}</span>`:"");
+  $("#scanList").innerHTML=sc.findings.length?sc.findings.map(f=>{const st=fixed.has(f.finding_id)?'<span class="pill good">fixed</span>':running.has(f.finding_id)?'<span class="pill warn">running</span>':`<button class="fix" data-id="${esc(f.finding_id)}">Fix it →</button>`;return `<div class="item">
+    <div class="ico">${ICON.code||""}</div>
+    <div><div class="t">${esc(f.title)}</div><div class="m">${esc(f.extra.repo_path)}${f.line?":"+f.line:""} · ${esc(f.rule_id)} ${esc(f.cwe||"")}<span class="repochip">${esc(f.finding_id)}</span></div></div>
+    <span class="pill sev ${SEVC(f.severity)}">${esc(f.severity)}</span>${st}</div>`}).join(""):`<div class="empty">No security issues found in the Python code of this repo.</div>`;
+  document.querySelectorAll("#scanList .fix").forEach(b=>b.onclick=()=>start(b.dataset.id));
+  const open_=sc.findings.filter(f=>!fixed.has(f.finding_id)&&!running.has(f.finding_id)).length;
+  const any=(RUNS||[]).some(r=>r.status==="running");
+  $("#scanAllBtn").hidden=!open_||any;$("#scanAllBtn").textContent=`▶ Fix all ${open_}`;
+  $("#scanStopBtn").hidden=!any;
+}
+async function scanAll(){
+  const n=SCAN?SCAN.findings.filter(f=>!(RUNS||[]).some(r=>r.finding.finding_id===f.finding_id&&r.status==="fixed")).length:0;
+  if(!confirm(`Fix all ${n} open findings from ${SCAN?SCAN.repo:"this repo"}, one after another?\n\nEach fix uses about 4 AI requests. You can press Stop at any time.`))return;
+  $("#scanAllBtn").disabled=true;
+  try{const r=await j("api/run-scan",{method:"POST"});$("#runHint").textContent=`Fixing ${r.started.length} findings from ${r.repo}, one after another.`}
+  catch(e){alert("Could not start: "+e.message.slice(0,100))}
+  $("#scanAllBtn").disabled=false;poll();
+}
+let IMP=null;
+function impRender(){
+  if(!IMP)return;
+  const fixed=new Set((RUNS||[]).filter(r=>r.status==="fixed").map(r=>r.finding.finding_id));
+  const running=new Set((RUNS||[]).filter(r=>r.status==="running").map(r=>r.finding.finding_id));
+  $("#impMeta").innerHTML=`<span>File <b>${esc(IMP.file)}</b></span><span><b>${IMP.count}</b> findings</span><span>scanner <b>${esc(IMP.scanners.join(", "))}</b></span>${IMP.count>IMP.findings.length?`<span>showing the top ${IMP.findings.length}</span>`:""}`;
+  $("#impList").innerHTML=IMP.findings.map(f=>{const st=fixed.has(f.finding_id)?'<span class="pill good">fixed</span>':running.has(f.finding_id)?'<span class="pill warn">running</span>':f.fixable?`<button class="fix" data-id="${esc(f.finding_id)}">Fix it →</button>`:'<span class="pill" title="The file in this report is not in this workspace">file not here</span>';return `<div class="item">
+    <div class="ico">${ICON.code||""}</div>
+    <div><div class="t">${esc(f.title)}</div><div class="m">${esc(f.affected_file)}${f.line?":"+f.line:""} · ${esc(f.rule_id)}<span class="repochip">${esc(f.finding_id)}</span></div></div>
+    <span class="pill sev ${SEVC(f.severity)}">${esc(f.severity)}</span>${st}</div>`}).join("");
+  document.querySelectorAll("#impList .fix").forEach(b=>b.onclick=()=>start(b.dataset.id));
+}
+async function importFile(){
+  const f=$("#impFile").files[0];if(!f){$("#impMeta").innerHTML='<span class="why" style="margin:0">Choose a .sarif, .json or .csv file first.</span>';return}
+  $("#impBtn").disabled=true;$("#impBtn").textContent="Importing…";
+  try{const content=await f.text();IMP=await j("api/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename:f.name,content})});impRender();const fi=await j("api/findings");FIND=fi;bars(fi)}
+  catch(err){let m=err.message;try{m=JSON.parse(m).detail}catch(_){};$("#impMeta").innerHTML=`<span class="why" style="margin:0">${esc(m)}</span>`}
+  $("#impBtn").disabled=false;$("#impBtn").textContent="Import report";
+}
+let SCAN=null,SCANKEY="";
+function ago(t){const s=Math.max(0,Math.round(Date.now()/1000-t));return s<60?s+"s ago":Math.round(s/60)+"m ago"}
+async function scanPoll(){try{const sc=await j("api/scans");if(sc.length&&!$("#scanBtn").disabled)SCAN=sc[0]}catch(e){}}
+async function scanRepo(e){
+  e.preventDefault();const url=$("#repoUrl").value.trim();if(!url)return;
+  $("#scanBtn").disabled=true;$("#scanBtn").textContent="Scanning…";
+  $("#scanMeta").innerHTML=`<span>Downloading ${esc(url)} and running the scanner. This takes 10 to 60 seconds.</span>`;$("#scanList").innerHTML="";
+  try{SCAN=await j("api/scan-repo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});scanRender(SCAN)}
+  catch(err){let m=err.message;try{m=JSON.parse(m).detail}catch(_){};$("#scanMeta").innerHTML=`<span class="why" style="margin:0">${esc(m)}</span>`}
+  $("#scanBtn").disabled=false;$("#scanBtn").textContent="Scan repo";
+}
+async function start(id){
+  if(busy)return;busy=true;document.querySelectorAll(".fix,#demoBtn").forEach(b=>b.disabled=true);
+  $("#runHint").textContent=id?`Started ${id}. It appears in Fix history in a few seconds.`:"Started all six. They run one after another.";
+  try{await j(id?"api/run/"+id:"api/run-demo",{method:"POST"});SEL=null}catch(e){$("#runHint").textContent="Could not start: "+e.message.slice(0,80)}
+  setTimeout(()=>{busy=false;document.querySelectorAll(".fix,#demoBtn").forEach(b=>b.disabled=false);poll()},1500);
+}
+const crashed=r=>r.status==="failed"&&!(r.attempts||[]).length&&(r.events||[]).some(e=>e.agent==="pipeline");
+function runsList(){
+  const shown=RUNS.filter(r=>!crashed(r));
+  $("#nRuns").textContent=shown.length+" runs";
+  if(!shown.length)return;
+  const sorted=[...shown].sort((a,b)=>b.started-a.started);
+  if(!SEL||!shown.find(r=>r.run_id===SEL))SEL=sorted[0].run_id;
+  $("#runs").innerHTML=sorted.map(r=>{const st=r.review?(r.review.decision==="approved"?`<span class="pill good">✓ approved</span>`:`<span class="pill warn">changes asked</span>`):r.status==="fixed"?`<span class="pill good">✓ fixed</span>`:r.status==="failed"?`<span class="pill bad">needs a human</span>`:r.status==="stopped"?`<span class="pill">■ stopped</span>`:`<span class="pill warn"><span class="spin"></span> working</span>`;
+    return `<button class="run" data-id="${esc(r.run_id)}" aria-pressed="${r.run_id===SEL}">
+    <div class="top"><span>${esc(r.finding.finding_id)} · ${esc(TYPE[r.finding.finding_type]||"")}</span>${st}</div>
+    <div class="t">${esc(title(r.finding.finding_id,r.finding.title))}</div>
+    <div class="top"><span>${(r.attempts||[]).length} tr${(r.attempts||[]).length===1?"y":"ies"}</span><span>${r.duration?fmt(r.duration):""}</span></div></button>`}).join("");
+  document.querySelectorAll(".run").forEach(b=>b.onclick=()=>{SEL=b.dataset.id;render()});
+}
+function diffHtml(t){return `<div class="diff">${t.split("\n").map(l=>`<div class="${l.startsWith("@@")||l.startsWith("---")||l.startsWith("+++")?"h":l.startsWith("+")?"a":l.startsWith("-")?"d":""}">${esc(l)}</div>`).join("")}</div>`}
+function storyBar(r){
+  const s=stageOf(r),failed=r.status==="failed"||r.status==="stopped",fixed=r.status==="fixed";
+  const names=["Found","Proved","Understood","Fixed and checked","Handed over"];
+  return `<div class="prog">${names.map((n,i)=>{let c=fixed||i<s?"done":i===s?(failed?"fail":"now"):"";
+    return `<div class="pp ${c}"><i>${c==="done"?"✓":c==="fail"?"✗":i+1}</i><span>${n}</span></div>`}).join("")}</div>`;
+}
+function beforeAfter(r){
+  const before=(r.scan&&r.scan.checks)||[];
+  const last=[...(r.attempts||[])].reverse().find(a=>a.replay_checks);
+  const after=last?last.replay_checks:null;
+  const list=(cs,isAfter)=>cs.map(c=>`<div class="chk"><span class="${c.leaked?"x":"y"}">${c.leaked?"✗":"✓"}</span><span>${esc(c.check.replace(/\s*\((local-regex|google-dlp)\)/,""))}${c.leaked?` <span class="ev">${esc((c.evidence||[]).slice(0,3).join(" · "))}</span>`:""}</span></div>`).join("");
+  return `<div class="ba">
+    <div class="bx before"><h3><span class="pill bad">BEFORE</span> The attack leaks</h3>${before.length?list(before):'<span class="hint">Replaying the attack…</span>'}</div>
+    <div class="bx after"><h3><span class="pill good">AFTER</span> Same attack, after the fix</h3>${after?list(after,true):'<span class="hint">Waiting for a fix to test…</span>'}</div></div>`;
+}
+function chat(r){
+  const t=(r.scan&&r.scan.transcript)||[];
+  if(!t.length)return"";
+  return `<div class="chat">${t.map(x=>`<div class="msg user"><span class="who">Turn ${x.turn} · user</span><div class="bub">${esc(x.prompt)}</div></div>
+    <div class="msg bot"><span class="who">AI assistant${x.tools.length?` · <span class="tool">used ${esc(x.tools.join(", "))}</span>`:""}</span><div class="bub">${esc(x.reply||"…")}</div></div>`).join("")}</div>`;
+}
+function attempts(r){
+  const A=r.attempts||[];
+  if(!A.length)return `<div class="hint">${r.status==="running"?"Gemini is writing the first fix…":"No fix attempts."}</div>`;
+  return A.map(a=>`<div class="att"><div class="ah"><b>Try ${a.attempt}: ${esc(a.summary||"")}</b><span class="pill ${a.passed?"good":"bad"}">${a.passed?"✓ passed every check":"✗ rejected"}</span></div>
+    <ul class="gates">${a.gates.map(g=>`<li><span class="${g.ok?"y":"x"}" style="color:${g.ok?"var(--good)":"var(--bad)"};font-weight:700">${g.ok?"✓":"✗"}</span><span>${esc(gateName(g))} <span class="d">${g.ok?"":"· "+esc(g.detail)}</span></span></li>`).join("")}</ul>
+    ${a.passed?"":`<div class="why"><b>Why it was rejected:</b> ${esc(a.feedback)}. These reasons go back to Gemini for the next try.</div>`}
+    ${a.critique?`<div class="crit"><b>Gemini critic:</b> ${esc(String(a.critique).slice(0,420))}</div>`:""}
+    ${a.diff?`<details><summary>Show the code change</summary>${diffHtml(a.diff)}</details>`:""}</div>`).join("");
+}
+function reviewBox(r){
+  if(r.status!=="fixed")return"";
+  if(r.review){const a=r.review.decision==="approved";
+    return `<div class="rv ${a?"ok":"no"}"><b>${a?"✓ Approved":"✗ Changes requested"}</b> by ${esc(r.review.reviewer)} · ${new Date(r.review.t*1000).toLocaleString()}${r.review.note?`<div>“${esc(r.review.note)}”</div>`:""}</div>`}
+  return `<div class="rvform"><b>Your review</b><span class="hint">A person decides. SecureFlow never merges by itself.</span>
+    <textarea id="rvNote" rows="2" placeholder="Optional note for the developer"></textarea>
+    <div class="rvb"><button class="btn" data-d="approved">✓ Approve fix</button><button class="fix" data-d="changes_requested">✗ Request changes</button></div></div>`;
+}
+async function sendReview(d){
+  const note=($("#rvNote")||{}).value||"";
+  try{await j("api/review/"+SEL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision:d,note})});LASTKEY="";poll()}catch(e){alert("Could not save the review: "+e.message.slice(0,100))}
+}
+function detail(){
+  const r=RUNS.find(x=>x.run_id===SEL);if(!r)return;
+  const key=SEL+"|"+r.status+"|"+(r.events||[]).length+"|"+(r.attempts||[]).length+"|"+(r.review?r.review.decision:"");
+  if(key===LASTKEY)return;LASTKEY=key;
+  const f=r.finding,t0=r.started,agent=f.finding_type==="agent";
+  const pr=r.pr;
+  $("#detail").innerHTML=`
+  <div class="panel"><div class="pb fh">
+    <div class="fhtop"><div class="meta"><span class="pill ${agent?"warn":""}">${esc(TYPE[f.finding_type]||f.finding_type)}</span><span class="pill ${SEVC(f.severity)}">${esc(f.severity)}</span><span class="ev">${esc(f.finding_id)} · ${esc(f.scanner)} · ${esc(f.rule_id)} ${esc(f.cwe||"")} ${esc(f.cve_id||"")}</span></div>${r.status==="running"?`<button class="stopb" id="stopRun" data-id="${esc(f.finding_id)}">■ Stop this run</button>`:""}</div>
+    <h2>${esc(title(f.finding_id,f.title))}</h2><div class="file">${esc(f.affected_file)}${f.line?":"+f.line:""}</div>
+    ${storyBar(r)}
+    ${r.reason?`<div class="why" style="margin:0"><b>${r.status==="stopped"?"Stopped:":"Handed to a human:"}</b> ${esc(r.reason)}</div>`:""}
+  </div></div>
+  ${agent?`<div class="panel"><div class="ph"><h2>Did the fix stop the leak?</h2><span>checked by code, not by AI</span></div><div class="pb">${beforeAfter(r)}</div></div>`:
+   (r.scan&&r.scan.detail?`<div class="panel"><div class="ph"><h2>Step 2 · Proof the hole is real</h2></div><div class="pb">${esc(r.scan.detail)}</div></div>`:"")}
+  ${r.triage?`<div class="panel"><div class="ph"><h2>Step 3 · Gemini's diagnosis</h2></div><div class="pb"><div class="triage">${esc(r.triage)}</div></div></div>`:""}
+  <div class="panel"><div class="ph"><h2>Step 4 · Fix, review and test</h2><span>up to 3 tries</span></div><div class="pb">${attempts(r)}</div></div>
+  ${pr?`<div class="panel"><div class="ph"><h2>Step 5 · Draft pull request for a human</h2><span>${esc(pr.mode)}</span></div><div class="pb pr"><div><span class="pill good">DRAFT</span></div><div class="t">${esc(pr.title)}</div><div class="file">${esc(pr.branch||"")}</div>${pr.url&&pr.url.startsWith("http")?`${pr.merged?'<span class="pill good">✓ Merged on GitHub: fix accepted</span> ':pr.state==="closed"?'<span class="pill bad">Closed without merge</span> ':""}<a href="${esc(pr.url)}" target="_blank" rel="noopener">Open on GitHub ↗</a>`:`<div class="hint">Saved as a review bundle (PR.md, diff and fixed files).</div>`}${pr.error?`<div class="why" style="margin:0">${esc(pr.error)}</div><div><button class="btn" id="retryPr" data-run="${esc(r.run_id)}">↻ Retry GitHub PR</button> <span class="hint" id="retryHint">Sends this same checked fix again. No new AI calls.</span></div>`:""}${reviewBox(r)}</div></div>`:""}
+  ${agent&&r.scan&&r.scan.transcript?`<div class="panel"><div class="ph"><h2>The attack conversation (before the fix)</h2><span>fake test data</span></div><div class="pb">${chat(r)}</div></div>`:""}
+  <div class="panel"><details><summary>Agent activity log (${(r.events||[]).length} events)</summary><div class="pb loglist">${(r.events||[]).map(e=>`<div class="log ${esc(e.level)}"><span class="tm">+${(e.t-t0).toFixed(0)}s</span><span class="ag">${esc(e.agent)}</span><span class="tx">${esc(e.text)}</span></div>`).join("")}</div></details></div>`;
+}
+async function stopRun(id){try{await j(id?"api/stop/"+id:"api/stop-all",{method:"POST"});$("#runHint").textContent=id?`Stopped ${id}.`:"Stopped all running fixes."}catch(e){$("#runHint").textContent="Could not stop: "+e.message.slice(0,80)}poll()}
+function render(){tiles();runsList();detail();const sb=$("#stopRun");if(sb)sb.onclick=()=>stopRun(sb.dataset.id);
+  const rp=$("#retryPr");if(rp)rp.onclick=async()=>{rp.disabled=true;rp.textContent="Sending to GitHub…";try{const pr=await j("api/retry-pr/"+rp.dataset.run,{method:"POST"});$("#retryHint").textContent=pr.mode==="github"?"Opened on GitHub.":"Still could not reach GitHub. Check the Wi-Fi and try again."}catch(e){$("#retryHint").textContent="Failed: "+e.message.slice(0,80)}LASTKEY="";rp.disabled=false;rp.textContent="↻ Retry GitHub PR";poll()};$("#stopAllBtn").hidden=!(RUNS||[]).some(r=>r.status==="running");document.querySelectorAll(".rvb button").forEach(b=>b.onclick=()=>sendReview(b.dataset.d))}
+async function poll(){
+  try{RUNS=await j("api/runs");FIND=await j("api/findings");bars(FIND);render();await scanPoll();if(!$("#scanBtn").disabled)scanRender(SCAN);impRender();$("#live").textContent="live · updated "+new Date().toLocaleTimeString();$("#dot").style.background="var(--good)"}
+  catch(e){$("#live").textContent="reconnecting…";$("#dot").style.background="var(--bad)"}
+}
+async function init(){
+  try{FIND=await j("api/findings");picks(FIND);bars(FIND)}catch(e){}
+  $("#demoBtn").onclick=()=>start(null);
+  $("#stopAllBtn").onclick=()=>stopRun(null);
+  $("#scanForm").onsubmit=scanRepo;
+  $("#impBtn").onclick=importFile;
+  const prPoll=async()=>{try{const x=await j("api/pr-status",{method:"POST"});if(x.checked)poll()}catch(e){}};prPoll();setInterval(prPoll,30000);
+  try{const im=await j("api/imports");if(im.length){IMP=im[im.length-1]}}catch(e){}
+  $("#scanAllBtn").onclick=scanAll;
+  $("#scanStopBtn").onclick=()=>stopRun(null);
+  try{const sc=await j("api/scans");if(sc.length){SCAN=sc[0];$("#repoUrl").value=SCAN.url}}catch(e){}
+  await poll();setInterval(poll,2500);
+}
+init();
+</script>
+</body>
+</html>
