@@ -1,6 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "functions": {
-    "index.py": { "maxDuration": 300 }
-  }
+  "services": {
+    "secureflow": {
+      "root": "./",
+      "framework": "fastapi",
+      "entrypoint": "index:app"
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": { "service": "secureflow" } }
+  ]
 }
