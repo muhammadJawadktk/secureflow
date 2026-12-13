@@ -1,0 +1,15 @@
+.venv
+.env
+.git
+/out
+/scanned
+pyproject.toml
+uv.lock
+Dockerfile
+cloudbuild.yaml
+/deployment
+/tests
+/docs
+/scripts
+*.mp4
+*.zip

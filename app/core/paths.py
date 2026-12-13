@@ -2,7 +2,8 @@
 import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+# SECUREFLOW_ROOT: writable copy of the data folders (Vercel only allows writes under /tmp).
+ROOT = Path(os.environ.get("SECUREFLOW_ROOT") or Path(__file__).resolve().parents[2])
 
 # Load .env before any setting below is read: `python -m app.run` imports this package
 # (via app/__init__.py) before its main() runs.

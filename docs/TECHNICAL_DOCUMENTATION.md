@@ -158,6 +158,10 @@ PROJECT_ID=your_project bash scripts/deploy_cloud_run.sh        # first deploy: 
 gcloud builds submit --config cloudbuild.yaml                   # CI/CD: tests, self scan, Artifact Registry, Cloud Run
 ```
 
+**Deploy to Vercel (no Google Cloud project needed):**
+
+Import the repository at vercel.com/new and add the environment variables `GOOGLE_API_KEY` (Google AI Studio key), and optionally `GITHUB_TOKEN` and `GITHUB_REPO` for real draft pull requests. Vercel runs `index.py` as one Python function (`vercel.json` allows 300 s per request) and installs `requirements.txt`. The data folders are copied to `/tmp` at start up because the rest of the Vercel file system is read only, and the dashboard starts with the real runs recorded in `data/demo_runs.json`. To keep the run history in Google Firestore (free Firebase project, no billing needed), paste a service account key JSON into `GOOGLE_CREDENTIALS_JSON`: every instance then writes and reads the same runs. Google DLP needs a billed project; without one, SSN detection uses the built in pattern fallback.
+
 ## 7. Results
 
 | Result | Value |

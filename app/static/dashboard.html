@@ -323,8 +323,8 @@ function scanRender(sc){
 async function scanAll(){
   const n=SCAN?SCAN.findings.filter(f=>!(RUNS||[]).some(r=>r.finding.finding_id===f.finding_id&&r.status==="fixed")).length:0;
   if(!confirm(`Fix all ${n} open findings from ${SCAN?SCAN.repo:"this repo"}, one after another?\n\nEach fix uses about 4 AI requests. You can press Stop at any time.`))return;
-  $("#scanAllBtn").disabled=true;
-  try{const r=await j("api/run-scan",{method:"POST"});$("#runHint").textContent=`Fixing ${r.started.length} findings from ${r.repo}, one after another.`}
+  $("#scanAllBtn").disabled=true;$("#runHint").textContent=`Fixing ${n} findings from ${SCAN?SCAN.repo:"this repo"}, one after another.`;setTimeout(poll,1500);
+  try{await j("api/run-scan",{method:"POST"})}
   catch(e){alert("Could not start: "+e.message.slice(0,100))}
   $("#scanAllBtn").disabled=false;poll();
 }

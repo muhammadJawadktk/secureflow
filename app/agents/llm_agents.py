@@ -37,6 +37,14 @@ def skip_if_halted(callback_context):
     return None
 
 
+def skip_fix_if_halted(callback_context):
+    # The fixer has an output schema, so its skip reply must be valid FixOutput JSON.
+    if callback_context.state.get("halt"):
+        return types.Content(role="model", parts=[types.Part(
+            text=json.dumps({"files": [], "summary": "skipped", "explanation": "Scan did not confirm the finding."}))])
+    return None
+
+
 def _finding(state) -> str:
     return json.dumps(state.get("finding", {}), indent=1)
 
@@ -147,7 +155,7 @@ Return exactly one file edit for `{f.get("affected_file")}` with the complete ne
 fixer_agent = LlmAgent(
     name="fixer_agent", model=_model(), generate_content_config=_gen_config(), instruction=fixer_instruction,
     output_schema=FixOutput, output_key="fix", include_contents="none",
-    before_agent_callback=skip_if_halted, before_model_callback=pace,
+    before_agent_callback=skip_fix_if_halted, before_model_callback=pace,
 )
 
 

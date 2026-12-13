@@ -10,6 +10,7 @@ GET  /api/scans          repos scanned so far with their findings
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 from collections import Counter
 from pathlib import Path
@@ -27,6 +28,18 @@ from app.core.paths import ROOT
 router = APIRouter()
 PAGE = Path(__file__).parent / "static" / "dashboard.html"
 _tasks: set[asyncio.Task] = set()
+# On Vercel a function may be frozen once its response is sent, so the request that
+# starts a run stays open until the run ends (Vercel allows up to 300 s).
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+
+
+async def _hold(t: asyncio.Task) -> None:
+    if not ON_VERCEL:
+        return
+    try:
+        await asyncio.wait_for(asyncio.shield(t), 285)
+    except (asyncio.TimeoutError, asyncio.CancelledError, Exception):
+        pass
 _running: dict[str, asyncio.Task] = {}  # finding_id (or __demo__) -> task, for the Stop buttons
 # Manual baseline for comparison: GitHub's Copilot Autofix beta data, median 1.5 h per alert fixed by hand.
 MANUAL_BASELINE_MIN = 90
@@ -215,6 +228,7 @@ async def run_demo() -> dict:
 
     t = asyncio.create_task(seq())
     _track("__demo__", t)
+    await _hold(t)
     return {"started": DEMO}
 
 
@@ -225,6 +239,7 @@ async def start(finding_id: str) -> dict:
     from app.run import run_finding
     t = asyncio.create_task(run_finding(finding_id))
     _track(finding_id, t)
+    await _hold(t)
     return {"started": finding_id}
 
 
@@ -270,7 +285,9 @@ async def run_scan() -> dict:
         for fid in todo:
             await run_finding(fid)
 
-    _track("__scan__", asyncio.create_task(seq()))
+    t = asyncio.create_task(seq())
+    _track("__scan__", t)
+    await _hold(t)
     return {"started": todo, "repo": scans_[0]["repo"]}
 
 

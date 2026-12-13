@@ -37,7 +37,7 @@ def _load_callbacks(path: Path):
 
 
 def _toolset(name: str, inbox: str | None) -> McpToolset:
-    env = {**os.environ, "PYTHONPATH": str(ROOT)}
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in (str(ROOT), os.environ.get("PYTHONPATH", "")) if p)}
     if inbox:
         env["SECUREFLOW_INBOX"] = inbox
     return McpToolset(connection_params=StdioConnectionParams(

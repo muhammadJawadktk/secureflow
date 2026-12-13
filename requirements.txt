@@ -1,0 +1,13 @@
+# Dependencies for the Vercel deployment (pyproject.toml is the full local and Cloud Run set).
+google-adk>=2.14.1,<3.0.0
+fastapi>=0.115.8,<1.0.0
+fastmcp>=2.12
+bandit>=1.8
+pip-audit>=2.7
+pytest>=8
+flask>=3.0.0
+requests>=2.32
+python-dotenv>=1.0
+pyyaml>=6
+pillow>=10.0.0
+google-cloud-firestore>=2.19

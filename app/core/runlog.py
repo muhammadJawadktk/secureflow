@@ -1,7 +1,8 @@
 """Run log: every pipeline event is appended here; the dashboard reads it.
 
-Local: out/runs.json. On Cloud Run set SECUREFLOW_FIRESTORE=1 to also write each run
-to the Firestore collection "secureflow_runs".
+Local: out/runs.json. With SECUREFLOW_FIRESTORE=1 each run is also written to the Firestore
+collection "secureflow_runs", and runs written by other server instances are read back
+(needed on Vercel and Cloud Run, where several instances can serve the same dashboard).
 """
 from __future__ import annotations
 
@@ -39,14 +40,66 @@ def _save(runs: list[dict]) -> None:
     tmp.replace(FILE)
 
 
+_FS = None
+_last_pull = 0.0
+_down_until = 0.0  # after an error, skip Firestore for a while so the dashboard stays fast
+PULL_EVERY = 8  # seconds between reads of runs written by other instances
+
+
+def _fs_on() -> bool:
+    return os.environ.get("SECUREFLOW_FIRESTORE") == "1" and time.time() > _down_until
+
+
+def _fs_error(what: str, e: Exception) -> None:
+    global _down_until
+    _down_until = time.time() + 300
+    print(f"[runlog] firestore {what} failed, pausing it for 5 minutes: {e}")
+
+
+def _col():
+    global _FS
+    if _FS is None:
+        from google.cloud import firestore
+        _FS = firestore.Client()
+    return _FS.collection("secureflow_runs")
+
+
 def _firestore(run: dict) -> None:
-    if os.environ.get("SECUREFLOW_FIRESTORE") != "1":
+    if not _fs_on():
         return
     try:
-        from google.cloud import firestore
-        firestore.Client().collection("secureflow_runs").document(run["run_id"]).set(run)
+        _col().document(run["run_id"]).set(json.loads(json.dumps(run, default=str)), retry=None, timeout=5)
     except Exception as e:  # dashboard storage must never break the pipeline
-        print(f"[runlog] firestore write failed: {e}")
+        _fs_error("write", e)
+
+
+def _pull() -> None:
+    """Merge in runs that other instances wrote to Firestore (newer copy wins)."""
+    global _last_pull
+    if not _fs_on() or time.time() - _last_pull < PULL_EVERY:
+        return
+    _last_pull = time.time()
+    try:
+        remote = [d.to_dict() for d in _col().stream(retry=None, timeout=5)]
+    except Exception as e:
+        _fs_error("read", e)
+        return
+    with _LOCK:
+        runs = _load()
+        by_id = {r["run_id"]: i for i, r in enumerate(runs)}
+        changed = False
+        for r in remote:
+            if not r or "run_id" not in r:
+                continue
+            i = by_id.get(r["run_id"])
+            if i is None:
+                runs.append(r)
+                changed = True
+            elif len(r.get("events") or []) > len(runs[i].get("events") or []):
+                runs[i] = r
+                changed = True
+        if changed:
+            _save(runs)
 
 
 def start(run_id: str, finding: dict) -> None:
@@ -55,6 +108,7 @@ def start(run_id: str, finding: dict) -> None:
         runs.append({"run_id": run_id, "finding": finding, "started": time.time(), "ended": None,
                      "status": "running", "attempts": [], "events": [], "pr": None})
         _save(runs)
+        _firestore(runs[-1])
 
 
 def update(run_id: str, **fields) -> None:
@@ -65,8 +119,7 @@ def update(run_id: str, **fields) -> None:
                 r.update(fields)
                 if fields.get("status") in ("fixed", "failed"):
                     r["ended"] = time.time()
-                if fields.get("status") in ("fixed", "failed") or "review" in fields:
-                    _firestore(r)
+                _firestore(r)
         _save(runs)
 
 
@@ -90,4 +143,5 @@ def add_attempt(run_id: str, attempt: dict) -> None:
 
 
 def all_runs() -> list[dict]:
+    _pull()
     return _load()
