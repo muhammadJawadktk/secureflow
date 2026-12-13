@@ -30,7 +30,7 @@ def _session() -> requests.Session:
 
 
 def _h():
-    return {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+    return {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN'].strip()}",
             "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
 
 
@@ -63,7 +63,7 @@ Draft opened by SecureFlow. A human must review before merge.
 def open_pr(finding: dict, fix: dict, body: str) -> dict:
     branch = f"secureflow/{finding['finding_id'].lower()}-{int(time.time())}"
     title = f"[SecureFlow] {fix.get('summary') or 'Fix ' + finding['finding_id']}"
-    token, repo = os.environ.get("GITHUB_TOKEN"), os.environ.get("GITHUB_REPO")
+    token, repo = (os.environ.get("GITHUB_TOKEN") or "").strip(), os.environ.get("GITHUB_REPO")
     extra = finding.get("extra") or {}
     prefix = ""
     if extra.get("github_repo"):  # finding came from a repo scanned by link: PR goes to that repo
@@ -133,8 +133,8 @@ def pr_state(url: str) -> dict | None:
         return None
     owner, repo, num = m.groups()
     headers = {"Accept": "application/vnd.github+json"}
-    if os.environ.get("GITHUB_TOKEN"):
-        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+    if (os.environ.get("GITHUB_TOKEN") or "").strip():
+        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN'].strip()}"
     r = _session().get(f"{API}/repos/{owner}/{repo}/pulls/{num}", headers=headers, timeout=20)
     r.raise_for_status()
     d = r.json()

@@ -47,7 +47,7 @@ def _download(owner: str, name: str, dest: Path) -> None:
     except Exception as zip_err:
         if dest.exists():
             shutil.rmtree(dest)
-        tok = os.environ.get("GITHUB_TOKEN")
+        tok = (os.environ.get("GITHUB_TOKEN") or "").strip()
         auth = f"x-access-token:{tok}@" if tok else ""
         try:
             p = subprocess.run(["git", "clone", "--depth", "1", "-q", f"https://{auth}github.com/{owner}/{name}.git", str(dest)],
@@ -61,7 +61,7 @@ def _download(owner: str, name: str, dest: Path) -> None:
 
 def _zip(owner: str, name: str, dest: Path) -> None:
     """Zip download. Tries the codeload link (no API, no token) first, then the API with and without the token."""
-    tok = os.environ.get("GITHUB_TOKEN")
+    tok = (os.environ.get("GITHUB_TOKEN") or "").strip()
     attempts = [("https://codeload.github.com/%s/%s/zip/HEAD" % (owner, name), {})]
     api = f"https://api.github.com/repos/{owner}/{name}/zipball"
     if tok:
@@ -99,7 +99,7 @@ def _zip(owner: str, name: str, dest: Path) -> None:
 
 def remote_sha(owner: str, name: str) -> str:
     """Latest commit on the default branch (git ls-remote, falls back to the GitHub API)."""
-    tok = os.environ.get("GITHUB_TOKEN")
+    tok = (os.environ.get("GITHUB_TOKEN") or "").strip()
     auth = f"x-access-token:{tok}@" if tok else ""
     try:
         p = subprocess.run(["git", "ls-remote", f"https://{auth}github.com/{owner}/{name}.git", "HEAD"],
